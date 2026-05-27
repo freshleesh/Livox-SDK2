@@ -69,15 +69,17 @@ socket_t CreateSocket(uint16_t port, bool nonblock, bool reuse_port, bool is_bro
   status = setsockopt(sock, SOL_SOCKET, SO_RCVBUF,
 	  (char *)&recv_buff_size, sizeof(recv_buff_size));
   if (status != 0) {
-	  close(sock);
-	  return -1;
+	  // SO_RCVBUF may fail on macOS, continue gracefully
   }
 
   memset(&servaddr, 0, sizeof(servaddr));
 
   // Filling server information
   servaddr.sin_family    = AF_INET; // IPv4
-  if (netif.empty()) {
+  if (is_broadcast && netif == "255.255.255.255") {
+    // Broadcast detection socket - bind to INADDR_ANY
+    servaddr.sin_addr.s_addr = INADDR_ANY;
+  } else if (netif.empty()) {
     servaddr.sin_addr.s_addr = INADDR_ANY;
   } else {
     if(!multicast_ip.empty()){
@@ -86,7 +88,6 @@ socket_t CreateSocket(uint16_t port, bool nonblock, bool reuse_port, bool is_bro
       servaddr.sin_addr.s_addr = inet_addr(netif.c_str());
     }
   }
-  servaddr.sin_addr.s_addr = INADDR_ANY;
   servaddr.sin_port = htons(port);
 
    // macOS で複数のソケットに同じポートをバインドする場合は SO_REUSEPORT を併用

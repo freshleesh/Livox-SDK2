@@ -263,23 +263,25 @@ bool DeviceManager::CreateDetectionChannel() {
 #else
   detection_broadcast_socket_ = util::CreateSocket(kDetectionPort, true, true, true, "255.255.255.255", "");
   if (detection_broadcast_socket_ < 0) {
-    LOG_ERROR("Create detection broadcast socket failed.");
-    return false;
+    LOG_ERROR("Create detection broadcast socket failed, will continue with unicast.");
+    // Broadcast socket is optional, continue without it
+  } else {
+    detection_io_thread_->GetLoop().lock()->AddDelegate(detection_broadcast_socket_, this, nullptr);
   }
-  detection_io_thread_->GetLoop().lock()->AddDelegate(detection_broadcast_socket_, this, nullptr);
 #endif
 
   std::string key = detection_host_ip_ + ":" + std::to_string(kDetectionPort);
   detection_socket_ = util::CreateSocket(kDetectionPort, true, true, true, detection_host_ip_, "");
   if (detection_socket_ < 0) {
-    LOG_ERROR("Create detection socket failed.");
-    return false;
-  }
-  detection_io_thread_->GetLoop().lock()->AddDelegate(detection_socket_, this, nullptr);
+    LOG_ERROR("Create detection socket failed, detection disabled.");
+    // Detection is optional, continue without it
+  } else {
+    detection_io_thread_->GetLoop().lock()->AddDelegate(detection_socket_, this, nullptr);
 
-  channel_info_[key] = detection_socket_;
-  if (custom_command_channel_.find(key) == custom_command_channel_.end()) {
-    custom_command_channel_[key] = detection_socket_;
+    channel_info_[key] = detection_socket_;
+    if (custom_command_channel_.find(key) == custom_command_channel_.end()) {
+      custom_command_channel_[key] = detection_socket_;
+    }
   }
 
   return true;

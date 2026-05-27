@@ -413,7 +413,7 @@ class u8string_view : public basic_string_view<char8_t> {
   typedef char8_t char_type;
 
   u8string_view(const char *s):
-    basic_string_view<char8_t>(reinterpret_cast<const char8_t*>(s)) {}
+    basic_string_view<char8_t>(reinterpret_cast<const char8_t*>(s), std::strlen(s)) {}
   u8string_view(const char *s, size_t count) FMT_NOEXCEPT:
     basic_string_view<char8_t>(reinterpret_cast<const char8_t*>(s), count) {}
 };
